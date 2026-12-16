@@ -161,7 +161,6 @@ export default function StatusScreen() {
             )}
 
           {status.isStarted &&
-            Platform.OS === 'android' &&
             status.operationStatus === BridgefyOperationMode.BACKGROUND && (
               <ControlButton
                 title="Switch foreground mode"
