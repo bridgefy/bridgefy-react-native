@@ -137,7 +137,7 @@ export const useSDKStatus = () => {
       const result = await initializeUseCase.execute(
         EnvironmentConfig.apikey,
         true,
-        BridgefyOperationMode.HYBRID
+        BridgefyOperationMode.BACKGROUND
       );
 
       if (result.success) {

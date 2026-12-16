@@ -9,6 +9,7 @@ class BridgefyReactNative: RCTEventEmitter, BridgefyDelegate {
   private var isInitialized = false
   private var isStarted = false
   private var currentUserId: UUID?
+  private var operationMode: String = "hybrid"
   
   private var pendingStartResolve: RCTPromiseResolveBlock?
   private var pendingStartReject: RCTPromiseRejectBlock?
@@ -66,6 +67,14 @@ class BridgefyReactNative: RCTEventEmitter, BridgefyDelegate {
     }
     
     let verboseLogging = config["verboseLogging"] as? Bool ?? false
+    let requestedMode = (config["operationMode"] as? String)?.lowercased() ?? "foreground"
+
+    if ["hybrid", "background"].contains(requestedMode) {
+      self.operationMode = "background"
+    } else {
+      self.operationMode = requestedMode
+    }
+
     do {
       
       // Initialize Bridgefy SDK with API key
@@ -114,7 +123,13 @@ class BridgefyReactNative: RCTEventEmitter, BridgefyDelegate {
     pendingStartResolve = resolve
     pendingStartReject = reject
     
-    bridgefy.start(withUserId: customUserId, andPropagationProfile: profile)
+    let backgroundMode = ["hybrid", "background"].contains(self.operationMode)
+    
+    bridgefy.start(
+      withUserId: customUserId,
+      andPropagationProfile: profile,
+      supportsBackgroundScanning: backgroundMode
+    )
   }
   
   @objc(stop:withRejecter:)
@@ -288,13 +303,13 @@ class BridgefyReactNative: RCTEventEmitter, BridgefyDelegate {
   
   @objc(setOperationMode:withResolver:withRejecter:)
   func setOperationMode(config: NSDictionary, resolve: @escaping RCTPromiseResolveBlock, reject: @escaping RCTPromiseRejectBlock) {
-    resolve(NSNull())
+    reject("MODE_CHANGE_FAILED", "Could not change operation mode", nil)  
   }
   
   @objc(getOperationMode:withRejecter:)
   func getOperationMode(resolve: @escaping RCTPromiseResolveBlock, reject: @escaping RCTPromiseRejectBlock) {
-    let operation: [String: Any] = ["mode": "foreground"]
-    resolve(operation)
+    let operationModeMap: [String: Any] = ["mode": self.operationMode]
+    resolve(operationModeMap)
   }
   
   @objc(switchToForeground:withRejecter:)
@@ -311,7 +326,7 @@ class BridgefyReactNative: RCTEventEmitter, BridgefyDelegate {
   func getOperationStatus(resolve: @escaping RCTPromiseResolveBlock, reject: @escaping RCTPromiseRejectBlock) {
     let status: [String: Any] =
     [
-      "operationMode": "foreground",
+      "operationMode": self.operationMode,
       "isInitialized": isInitialized,
       "isStarted": isStarted,
       "shouldRunInService": false,
